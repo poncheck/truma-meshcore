@@ -26,3 +26,6 @@ g++ -std=c++17 -Wall -Wextra -o /tmp/test_trumalinwriter test/test_trumalinwrite
 echo "---"
 g++ -std=c++17 -Wall -Wextra -o /tmp/test_trumaanswerwindow test/test_trumaanswerwindow.cpp
 /tmp/test_trumaanswerwindow
+echo "---"
+g++ -std=c++17 -Wall -Wextra -o /tmp/test_trumalivestatus test/test_trumalivestatus.cpp trumalivestatus.cpp trumaconv.cpp
+/tmp/test_trumalivestatus

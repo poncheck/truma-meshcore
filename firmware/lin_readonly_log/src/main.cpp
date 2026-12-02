@@ -42,6 +42,7 @@
 #include "trumalog.hpp"
 #include "trumalinwriter.hpp"
 #include "trumaanswerwindow.hpp"
+#include "trumalivestatus.hpp"
 
 #define OLED_SDA 21
 #define OLED_SCL 22
@@ -310,13 +311,25 @@ void loop() {
                     // specific NAD, and what SIDs are actually in play on
                     // this real bus.
                     auto header = trumalin::parse_transportlayer_frame_header(frame.data, 8);
-                    char detail[22];
                     const char *dir = (frame.pid == trumalin::PID_TRANSPORTLAYER_MASTER2SLAVE) ? "M2S" : "S2M";
                     const char *addr_str = (header.node_address == trumalin::NODE_ADDRESS_BROADCAST) ? "bcast" : "addr";
-                    snprintf(detail, sizeof(detail), "%s %s=0x%02X sid=0x%02X", dir, addr_str,
-                             header.node_address, header.sid);
+
+                    // Short version for the OLED (21-char limit) --
+                    // shows direction + SID, drops the full address since
+                    // that's rarely the interesting part at a glance.
+                    char detail[22];
+                    snprintf(detail, sizeof(detail), "%s sid=0x%02X", dir, header.sid);
                     log_buffer.push_line(detail);
-                    persist_log_line(detail);
+
+                    // Full version for the PERSISTENT log (no OLED width
+                    // constraint) -- this is what gets read back over USB
+                    // later, so it should carry the complete address +
+                    // SID rather than being truncated to fit a screen that
+                    // isn't being read from this file.
+                    char detail_full[40];
+                    snprintf(detail_full, sizeof(detail_full), "%s %s=0x%02X sid=0x%02X", dir, addr_str,
+                             header.node_address, header.sid);
+                    persist_log_line(detail_full);
 
                     if (frame.pid == trumalin::PID_TRANSPORTLAYER_MASTER2SLAVE) {
                         // Populate the GLOBAL response_queue so the very next
@@ -343,6 +356,45 @@ void loop() {
                         // this frame carries no new information.
                     }
                 }
+
+                // PID 0x20/0x21/0x22: plain LIN broadcasts, no slave
+                // registration needed -- decode and log the actual values
+                // (target/current room+water temp, energy mode, vent mode,
+                // supply voltage, heating/display status). This is the
+                // first time this firmware logs CONTENT rather than just
+                // "a frame with this PID arrived".
+                if (frame.pid == 0x20) {
+                    trumalivestatus::CommandStatus cs;
+                    trumalivestatus::parse_command_status(frame.data, &cs);
+                    char detail[22];
+                    snprintf(detail, sizeof(detail), "tgt %.0f/%.0f", cs.target_temp_room_celsius, cs.target_temp_water_celsius);
+                    log_buffer.push_line(detail);
+                    char detail_full[48];
+                    snprintf(detail_full, sizeof(detail_full), "tgt room=%.1f wtr=%.1f",
+                             cs.target_temp_room_celsius, cs.target_temp_water_celsius);
+                    persist_log_line(detail_full);
+                } else if (frame.pid == 0x21) {
+                    trumalivestatus::Status1 s1;
+                    trumalivestatus::parse_status_1(frame.data, &s1);
+                    char detail[22];
+                    snprintf(detail, sizeof(detail), "now %.0f/%.0f", s1.current_temp_room_celsius, s1.current_temp_water_celsius);
+                    log_buffer.push_line(detail);
+                    char detail_full[48];
+                    snprintf(detail_full, sizeof(detail_full), "now room=%.1f wtr=%.1f",
+                             s1.current_temp_room_celsius, s1.current_temp_water_celsius);
+                    persist_log_line(detail_full);
+                } else if (frame.pid == 0x22) {
+                    trumalivestatus::Status2 s2;
+                    trumalivestatus::parse_status_2(frame.data, &s2);
+                    char detail[22];
+                    snprintf(detail, sizeof(detail), "v=%.1f d=0x%02X", s2.supply_voltage_volts, frame.data[1]);
+                    log_buffer.push_line(detail);
+                    char detail_full[48];
+                    snprintf(detail_full, sizeof(detail_full), "volt=%.1f disp=0x%02X",
+                             s2.supply_voltage_volts, frame.data[1]);
+                    persist_log_line(detail_full);
+                }
+
                 render_log();
                 render_status_footer();
                 break;
