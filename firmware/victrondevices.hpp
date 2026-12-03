@@ -50,13 +50,17 @@ private:
     size_t index_;
 };
 
-enum class AuxMode { STARTER_VOLTAGE = 0, MIDPOINT_VOLTAGE = 1, TEMPERATURE = 2, DISABLED = 3 };
+// NOTE: AUX_DISABLED (not DISABLED) -- ESP32 Arduino core globally
+// #defines DISABLED as 0x00 (esp32-hal-gpio.h), which textually breaks
+// any enum value literally named DISABLED, same class of conflict as
+// the PUB_KEY_SIZE/trumaauth::KEY_SIZE rename elsewhere in this project.
+enum class AuxMode { STARTER_VOLTAGE = 0, MIDPOINT_VOLTAGE = 1, TEMPERATURE = 2, AUX_DISABLED = 3 };
 
 struct BatteryMonitorReading {
     std::optional<float> remaining_mins; // minutes
     std::optional<float> voltage;        // volts
     uint16_t alarm = 0;                  // raw AlarmReason bitmask
-    AuxMode aux_mode = AuxMode::DISABLED;
+    AuxMode aux_mode = AuxMode::AUX_DISABLED;
     std::optional<float> current;        // amps
     std::optional<float> consumed_ah;    // amp-hours (negative = discharged)
     std::optional<float> soc;            // state of charge, percent

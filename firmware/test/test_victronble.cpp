@@ -70,7 +70,7 @@ void test_battery_monitor_end_to_end() {
     CHECK_NEAR((double)n, 15.0, 0.001, "plaintext length is 15 bytes (ciphertext length, not the padded-to-16 AES block)");
 
     auto reading = victrondevices::parse_battery_monitor(plain, n);
-    CHECK(reading.aux_mode == victrondevices::AuxMode::DISABLED, "aux_mode == DISABLED");
+    CHECK(reading.aux_mode == victrondevices::AuxMode::AUX_DISABLED, "aux_mode == AUX_DISABLED");
     CHECK(reading.consumed_ah.has_value(), "consumed_ah present");
     CHECK_NEAR(*reading.consumed_ah, -50.0, 0.01, "consumed_ah == -50.0");
     CHECK(reading.current.has_value(), "current present");

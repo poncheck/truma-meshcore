@@ -29,3 +29,9 @@ g++ -std=c++17 -Wall -Wextra -o /tmp/test_trumaanswerwindow test/test_trumaanswe
 echo "---"
 g++ -std=c++17 -Wall -Wextra -o /tmp/test_trumalivestatus test/test_trumalivestatus.cpp trumalivestatus.cpp trumaconv.cpp
 /tmp/test_trumalivestatus
+echo "---"
+g++ -std=c++17 -Wall -Wextra -o /tmp/test_trumaauth test/test_trumaauth.cpp
+/tmp/test_trumaauth
+echo "---"
+g++ -std=c++17 -Wall -Wextra -o /tmp/test_trumavictronalert test/test_trumavictronalert.cpp
+/tmp/test_trumavictronalert

@@ -1,5 +1,6 @@
 #include "VictronScanner.h"
 #include "victronble.hpp"
+#include <Arduino.h>
 #include <BLEDevice.h>
 #include <BLEScan.h>
 #include <BLEAdvertisedDevice.h>
@@ -21,7 +22,12 @@ static bool mac_matches(BLEAddress addr, const uint8_t *mac) {
     // BLEAddress::toString() prints "aa:bb:cc:dd:ee:ff" in the same
     // human-readable order as our stored MACs; comparing via getNative()
     // bytes directly instead to avoid a string round-trip per advertisement.
-    const uint8_t *native = addr.getNative();
+    //
+    // NOTE: getNative() returns uint8_t(*)[6] (pointer-to-array-of-6), not
+    // a plain uint8_t* -- discovered via a real compile error on this
+    // ESP32 BLE library version, not assumed. Dereference once to get a
+    // uint8_t[6] that decays to uint8_t* for memcmp.
+    const uint8_t *native = &(*addr.getNative())[0];
     return memcmp(native, mac, 6) == 0;
 }
 
